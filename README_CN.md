@@ -55,6 +55,9 @@ $ sudolint scan /etc/sudoers.d/deploy
 
 ```console
 $ uvx --from "sudolint[mcp]" sudolint-mcp
+> **PyPI 上还没有发布。** 下面的命令直接从 git 装 `v1` 标签；PyPI 名字已占位，
+> 现在 `pip install sudolint` 会 404。
+
 ```
 
 | 工具 | 功能 |
@@ -72,14 +75,14 @@ $ uvx --from "sudolint[mcp]" sudolint-mcp
 
 ## 设计说明
 
-- **零依赖。** 拥有 `/etc/sudoers` 的机器通常全网配置最差，审计必须在它上面能跑。MCP server 是可选 extra（`pip install "sudolint[mcp]"`），惰性导入。
+- **零依赖。** 拥有 `/etc/sudoers` 的机器通常全网配置最差，审计必须在它上面能跑。MCP server 是可选 extra（`pip install "sudolint[mcp] @ git+https://github.com/xuange-hu/sudolint@v1"`），惰性导入。
 - **证据，不是信任。** 偏移在解析阶段记录，先于任何规则运行。一条指不出具体字节的结论只是观点。
 - **输出确定。** 规则按 id 序跑在稳定解析之上；同一文件两次运行逐字节一致，CI 里对报告做 diff 才有意义。
 - **宽容解析。** 解析不了的行记录为错误并变成一条结论（`SUD001`）；扫描不会因为半份文件看不懂就拒绝运行。
 
 ## 开发
 
-```console
+```
 $ git clone https://github.com/xuange-hu/sudolint && cd sudolint
 $ pip install -e . pytest
 $ python -m pytest -q

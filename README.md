@@ -55,6 +55,10 @@ Six tools for Claude Code / Cursor / Cline over the same engine the CLI runs:
 
 ```console
 $ uvx --from "sudolint[mcp]" sudolint-mcp
+> **Not on PyPI yet.** The commands below install the `v1` tag straight from
+> git; the name on PyPI is reserved but nothing is published there. `pip
+> install sudolint` would 404 today.
+
 ```
 
 | Tool | What it does |
@@ -72,14 +76,14 @@ $ uvx --from "sudolint[mcp]" sudolint-mcp
 
 ## Design notes
 
-- **Zero dependencies.** The box that owns `/etc/sudoers` is usually the least provisioned one in the estate, and the audit has to run there. The MCP server is an optional extra (`pip install "sudolint[mcp]"`), imported lazily.
+- **Zero dependencies.** The box that owns `/etc/sudoers` is usually the least provisioned one in the estate, and the audit has to run there. The MCP server is an optional extra (`pip install "sudolint[mcp] @ git+https://github.com/xuange-hu/sudolint@v1"`), imported lazily.
 - **Evidence, not trust.** Offsets are recorded at parse time, before any rule runs. A finding that cannot point at the characters it is talking about is an opinion.
 - **Deterministic output.** Rules run in id order over a stable parse; two runs over one file produce byte-identical reports, so a CI diff of the report means something.
 - **Forgiving parser.** A line it cannot classify is recorded as an error and becomes a finding (`SUD001`); the scan never refuses to run because half the file is strange.
 
 ## Development
 
-```console
+```
 $ git clone https://github.com/xuange-hu/sudolint && cd sudolint
 $ pip install -e . pytest
 $ python -m pytest -q
