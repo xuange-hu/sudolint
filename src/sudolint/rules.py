@@ -212,6 +212,20 @@ def _iter_commands(ctx: Context, spec: UserSpec, item: CommandItem) -> Iterator[
             yield cmd, f"via Cmnd_Alias {item.alias_name} (line {origin})"
 
 
+def _wildcard_pairs(ctx: Context, spec: UserSpec, item: CommandItem) -> list[tuple[str, str, str]]:
+    """(command, args, where) pairs inspected for wildcards: the item itself plus
+    every Cmnd_Alias member it expands to. SUD015/SUD016 must see the same
+    expanded reality as the class rules, or a wildcard hidden inside an alias
+    escapes the dedicated wildcard findings."""
+    pairs: list[tuple[str, str, str]] = [(item.command, item.args, "")]
+    if item.is_alias:
+        pairs += [
+            (cmd, args, f"via Cmnd_Alias {item.alias_name} (line {origin})")
+            for cmd, args, origin in ctx.expansion(item.alias_name)
+        ]
+    return pairs
+
+
 # ---------------------------------------------------------------- pass 1: user specs
 
 
@@ -533,16 +547,18 @@ def grant_pkgmgr(ctx: Context) -> Iterator[Issue]:
 def wildcard_path(ctx: Context) -> Iterator[Issue]:
     for spec in ctx.specs():
         for item in spec.items:
-            if item.is_all or item.is_alias or item.negated:
+            if item.is_all or item.negated:
                 continue
-            if "*" in item.command:
-                yield Issue(
-                    message=f"command path {item.command!r} contains a wildcard: the grant covers everything it matches",
-                    line=item.lineno,
-                    offset=item.offset,
-                    length=item.length or len(item.command),
-                    saw=item.command,
-                )
+            for cmd, _args, _via in _wildcard_pairs(ctx, spec, item):
+                if "*" in cmd:
+                    yield Issue(
+                        message=f"command path {cmd!r} contains a wildcard: the grant covers everything it matches",
+                        line=item.lineno,
+                        offset=item.offset,
+                        length=item.length or len(cmd),
+                        saw=item.raw or cmd,
+                    )
+                    break
 
 
 @rule(
@@ -560,15 +576,15 @@ def wildcard_path(ctx: Context) -> Iterator[Issue]:
 def wildcard_args(ctx: Context) -> Iterator[Issue]:
     for spec in ctx.specs():
         for item in spec.items:
-            if item.is_all or item.negated or "*" not in item.args:
+            if item.is_all or item.negated:
                 continue
-            for cmd, via in _iter_commands(ctx, spec, item):
-                if _basename(cmd) in WILD_ESCAPE:
+            for cmd, args, via in _wildcard_pairs(ctx, spec, item):
+                if "*" in args and _basename(cmd) in WILD_ESCAPE:
                     yield Issue(
-                        message=f"wildcard arguments on {cmd} ({item.args!r}): the invoker chooses the real arguments at runtime",
+                        message=f"wildcard arguments on {cmd} ({args!r}): the invoker chooses the real arguments at runtime",
                         line=item.lineno,
                         offset=item.offset,
-                        length=item.length or len(item.command),
+                        length=item.length or len(cmd),
                         saw=item.raw,
                         where=via,
                     )
