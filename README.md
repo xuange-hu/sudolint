@@ -1,5 +1,6 @@
 # sudolint
 
+
 [![CI](https://github.com/xuange-hu/sudolint/actions/workflows/ci.yml/badge.svg)](https://github.com/xuange-hu/sudolint/actions/workflows/ci.yml)
 [![tests-134%20passing](https://img.shields.io/badge/tests-132%20passing-brightgreen)](https://github.com/xuange-hu/sudolint/actions/workflows/ci.yml)
 [![version-0.1.0](https://img.shields.io/badge/version-0.1.0-blue)](CHANGELOG.md)
